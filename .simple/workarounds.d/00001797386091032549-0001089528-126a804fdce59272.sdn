@@ -1,0 +1,6 @@
+workaround_fragment |schema, revision, base, complete|
+    1, "58d124eec8afaca1cdb7f05b4fd65b22b808ccb5", false, false
+refreshed |path|
+workaround_index |schema, revision, complete|
+    1, "58d124eec8afaca1cdb7f05b4fd65b22b808ccb5", false
+workarounds |bug_id, path, line, recover, reason|

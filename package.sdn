@@ -1,0 +1,11 @@
+package:
+  id: simple-restaurant
+  version: 0.1.0
+  license: Apache-2.0
+  repository: https://github.com/ormastes/simple-restaurant
+  entrypoint: main.spl
+  donor_repository: https://github.com/ormastes/simple
+  donor_branch: release/1.0.0
+  donor_commit: 3b2f68390a7fe343dfd8b7dcce7f36a4a206ac4a
+  tested_sdk: rc-1.0.0-rc.74
+  tested_target: linux-aarch64
