@@ -2,7 +2,6 @@
 # Exercises restaurant menu formatting, order total/tax calculation, kitchen sticker
 # generation, and mock payment gateway workflow without referencing any ormastes/simple checkout.
 
-use std.io_runtime
 
 struct OrderLine:
     item_name: text
