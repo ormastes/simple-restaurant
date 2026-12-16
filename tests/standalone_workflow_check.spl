@@ -1,0 +1,67 @@
+# Standalone Phase 1 workflow verification for simple-restaurant.
+# Exercises restaurant menu formatting, order total/tax calculation, kitchen sticker
+# generation, and mock payment gateway workflow without referencing any ormastes/simple checkout.
+
+use std.io_runtime
+
+struct OrderLine:
+    item_name: text
+    unit_cents: i64
+    qty: i64
+
+fn format_price_cents(cents: i64) -> text:
+    val dollars = cents / 100
+    val rem = cents % 100
+    if rem < 10:
+        "{dollars}.0{rem}"
+    else:
+        "{dollars}.{rem}"
+
+fn compute_order_total(lines: [OrderLine], tax_bps: i64) -> (i64, i64, i64):
+    var subtotal: i64 = 0
+    for line in lines:
+        subtotal = subtotal + (line.unit_cents * line.qty)
+    val tax = (subtotal * tax_bps) / 10000
+    val total = subtotal + tax
+    (subtotal, tax, total)
+
+fn format_order_sticker(table_number: text, total_cents: i64, status: text) -> text:
+    "Table: {table_number} | Total: ${format_price_cents(total_cents)} | Status: {status}"
+
+fn mock_charge(amount: i64, card_number: text) -> Result<text, text>:
+    if card_number == "":
+        return Err("Card number required")
+    if amount <= 0:
+        return Err("Amount must be positive")
+    if card_number[0:1] == "4":
+        Ok("mock_txn_{amount}")
+    else:
+        Err("Card declined")
+
+fn main() -> i64:
+    val lines = [
+        OrderLine(item_name: "Margherita", unit_cents: 1450, qty: 2),
+        OrderLine(item_name: "Espresso", unit_cents: 350, qty: 1)
+    ]
+    val totals = compute_order_total(lines, 1000)
+    if totals.0 != 3250 or totals.1 != 325 or totals.2 != 3575:
+        print("FAIL: unexpected order totals")
+        return 1
+    if format_price_cents(totals.2) != "35.75":
+        print("FAIL: unexpected price formatting")
+        return 1
+    val sticker = format_order_sticker("T4", totals.2, "kitchen")
+    if not sticker.contains("$35.75"):
+        print("FAIL: sticker missing formatted total")
+        return 1
+    val ok_charge = mock_charge(totals.2, "4111111111111111")
+    if not ok_charge.is_ok():
+        print("FAIL: valid Visa mock charge rejected")
+        return 1
+    val bad_charge = mock_charge(totals.2, "5500000000000004")
+    if bad_charge.is_ok():
+        print("FAIL: non-4 card prefix accepted")
+        return 1
+
+    print("simple-restaurant standalone workflow check: PASS")
+    0

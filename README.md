@@ -1,42 +1,30 @@
-# Simple Restaurant/Store Web App
+# Simple Restaurant/Store Web App (`simple-restaurant`)
 
-**Simple web infra test vehicle** — exercises web_framework, http_server, database/sql,
-template SSR, sessions, CSRF, form validation, and pagination.
+**Canonical repository:** https://github.com/ormastes/simple-restaurant  
+**License:** Apache-2.0 (`LICENSE`)  
+**Issue Tracker:** https://github.com/ormastes/simple-restaurant/issues  
 
-## Quick Start
+**Simple web infra test vehicle** — exercises `web_framework`, `http_server`, `database/sql`, template SSR, sessions, CSRF, form validation, and pagination.
 
-```bash
-cd examples/06_io/restaurant_webapp
-bin/simple run main.spl
-# Visit http://localhost:3001
-# Admin: http://localhost:3001/admin/login (admin / admin123)
+## Provenance
+
+- **Donor repository:** `https://github.com/ormastes/simple` (`release/1.0.0` at `3b2f68390a7fe343dfd8b7dcce7f36a4a206ac4a`, path `examples/06_io/restaurant_webapp/`)
+- **Legacy status in `ormastes/simple`:** Frozen in Phase 1 (new changes and issues belong here)
+- **Tested SDK:** `rc-1.0.0-rc.74` (`linux-aarch64`, Phase-3b `compile --format=smf`)
+
+## Standalone Check (`rc-1.0.0-rc.74`)
+
+From an installed `rc-1.0.0-rc.74` SDK root:
+
+```sh
+bin/simple compile /path/to/simple-restaurant/tests/standalone_workflow_check.spl --format=smf -o /tmp/restaurant_workflow.smf
 ```
 
-## What This Tests
-
-| Layer | Feature |
-|-------|---------|
-| http_server | Routing, GET/POST, param extraction |
-| web_framework | Controllers, ControllerContext, render_page/json/redirect |
-| database/sql | Migrations, Repository, DbCodec, query_builder |
-| template | Handlebars SSR with loops, conditionals, partials, layouts |
-| sessions | Admin auth via session_set/get |
-| CSRF | csrf_token_for_session + verify_csrf_token |
-| form_validation | Validator rules on menu items |
-| pagination | Order listing |
+> **Note (Phase 2 migration items):** `models/*.spl` currently reference pre-1.0 `std.database` (`Column`, `ColumnType`, 2-arg `Repository.find_where`) and `form_validation` (`Required`, `MinLength`, `MaxLength`) signatures, and Phase-3b `native-build` requires checkout-local SCV inventory (`SCV-E-ADMISSION`). Full `main.spl` native build and runtime HTTP/DB execution are tracked for Phase 2 once `models/*.spl` are updated to 1.0 stdlib APIs and Stage-4 CLI / external `native-build` is deployed.
 
 ## Features
 
-- **Templates**: Default restaurant (appetizers/mains/desserts/drinks) and store (featured/regular/sale)
-- **Groups**: Menu categories with sort order
-- **Items**: Name, price (cents), description, availability toggle
-- **Conditions**: Time-based, day-of-week, seasonal availability rules
-- **Additional menus**: Extras tied to main items
-- **Orders**: Create, list, filter by status, send to cook, print sticker
-- **Payment**: Mock gateway (desk-pay / gate-pay / store checkout) — Phase 4
-
-## Spec
-
-```bash
-bin/simple test test/02_integration/app/restaurant_webapp_spec.spl
-```
+- **Templates:** Default restaurant (`appetizers`/`mains`/`desserts`/`drinks`) and store (`featured`/`regular`/`sale`)
+- **Groups & Items:** Menu categories, pricing in cents, availability rules, additional menus
+- **Orders & Delivery:** Order creation, status workflow, kitchen sticker formatting, email notifications
+- **Payment:** Mock gateway (`desk_credit`, `gate_pay`, `store_checkout`)
