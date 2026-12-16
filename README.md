@@ -28,3 +28,13 @@ bin/simple compile /path/to/simple-restaurant/tests/standalone_workflow_check.sp
 - **Groups & Items:** Menu categories, pricing in cents, availability rules, additional menus
 - **Orders & Delivery:** Order creation, status workflow, kitchen sticker formatting, email notifications
 - **Payment:** Mock gateway (`desk_credit`, `gate_pay`, `store_checkout`)
+
+## Visual Gallery
+
+`1280x800` Pure-Simple Engine2D captures showing the Mains & Grill POS menu, live Table 04 order ticket (`Subtotal`, `Tax 8.5%`, `TOTAL DUE $106.33`), kitchen prep status card, and `studio_icon_catalog_v2` icons (`>= 16.5:1` WCAG AAA body contrast).
+
+| Theme | Preview |
+|---|---|
+| **Liquid Dark** | ![Simple Restaurant POS Liquid Dark](doc/screenshots/restaurant_pos_liquid_dark.png) |
+| **Aqua Light** | ![Simple Restaurant POS Aqua Light](doc/screenshots/restaurant_pos_aqua_light.png) |
+
