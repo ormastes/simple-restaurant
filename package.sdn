@@ -3,6 +3,7 @@ package:
   name: simple-restaurant
   version: 0.1.0
   license: Apache-2.0
+  description: Simple restaurant and store web application example
   repository: https://github.com/ormastes/simple-restaurant
   entrypoint: main.spl
   donor_repository: https://github.com/ormastes/simple
