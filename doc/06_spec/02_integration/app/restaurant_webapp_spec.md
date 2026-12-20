@@ -38,7 +38,7 @@ restaurant_webapp_spec -> std
 
 ### Restaurant Webapp Structure
 
-#### has main entry point with WebApp.new
+#### has main entry point with WebApp.create
 
 1. Then file contains
 
@@ -54,9 +54,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/main.spl", "WebApp.new")
-Then_file_contains("examples/06_io/restaurant_webapp/main.spl", "mount_routes")
-Then_file_contains("examples/06_io/restaurant_webapp/main.spl", "app.start")
+Then_file_contains("main.spl", "WebApp.create")
+Then_file_contains("main.spl", "mount_routes")
+Then_file_contains("main.spl", "app.start")
 ```
 
 </details>
@@ -77,9 +77,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/app.sdn", "simple-restaurant")
-Then_file_contains("examples/06_io/restaurant_webapp/app.sdn", "database")
-Then_file_contains("examples/06_io/restaurant_webapp/app.sdn", "session")
+Then_file_contains("app.sdn", "simple-restaurant")
+Then_file_contains("app.sdn", "database")
+Then_file_contains("app.sdn", "session")
 ```
 
 </details>
@@ -104,11 +104,11 @@ Runnable source: 5 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/routes.sdn", "AdminController")
-Then_file_contains("examples/06_io/restaurant_webapp/routes.sdn", "MenuController")
-Then_file_contains("examples/06_io/restaurant_webapp/routes.sdn", "OrderController")
-Then_file_contains("examples/06_io/restaurant_webapp/routes.sdn", "/admin/login")
-Then_file_contains("examples/06_io/restaurant_webapp/routes.sdn", "/menu")
+Then_file_contains("routes.sdn", "AdminController")
+Then_file_contains("routes.sdn", "MenuController")
+Then_file_contains("routes.sdn", "OrderController")
+Then_file_contains("routes.sdn", "/admin/login")
+Then_file_contains("routes.sdn", "/menu")
 ```
 
 </details>
@@ -127,7 +127,7 @@ Runnable source: 1 line folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_migration_has_table("examples/06_io/restaurant_webapp/db/migrations.spl", "admin_users")
+Then_migration_has_table("db/migrations.spl", "admin_users")
 ```
 
 </details>
@@ -148,9 +148,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "templates")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "template_type")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "is_default")
+Then_file_contains("db/migrations.spl", "templates")
+Then_file_contains("db/migrations.spl", "template_type")
+Then_file_contains("db/migrations.spl", "is_default")
 ```
 
 </details>
@@ -169,8 +169,8 @@ Runnable source: 2 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "menu_groups")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "FOREIGN KEY (template_id)")
+Then_file_contains("db/migrations.spl", "menu_groups")
+Then_file_contains("db/migrations.spl", "FOREIGN KEY (template_id)")
 ```
 
 </details>
@@ -191,9 +191,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "menu_items")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "FOREIGN KEY (group_id)")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "price INTEGER")
+Then_file_contains("db/migrations.spl", "menu_items")
+Then_file_contains("db/migrations.spl", "FOREIGN KEY (group_id)")
+Then_file_contains("db/migrations.spl", "price INTEGER")
 ```
 
 </details>
@@ -214,9 +214,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "menu_conditions")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "condition_type")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "condition_value")
+Then_file_contains("db/migrations.spl", "menu_conditions")
+Then_file_contains("db/migrations.spl", "condition_type")
+Then_file_contains("db/migrations.spl", "condition_value")
 ```
 
 </details>
@@ -235,8 +235,8 @@ Runnable source: 2 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "additional_menus")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "parent_item_id")
+Then_file_contains("db/migrations.spl", "additional_menus")
+Then_file_contains("db/migrations.spl", "parent_item_id")
 ```
 
 </details>
@@ -257,9 +257,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "orders")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "payment_status")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "items_json")
+Then_file_contains("db/migrations.spl", "orders")
+Then_file_contains("db/migrations.spl", "payment_status")
+Then_file_contains("db/migrations.spl", "items_json")
 ```
 
 </details>
@@ -280,9 +280,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "Default Restaurant")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "Default Store")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "Appetizers")
+Then_file_contains("db/migrations.spl", "Default Restaurant")
+Then_file_contains("db/migrations.spl", "Default Store")
+Then_file_contains("db/migrations.spl", "Appetizers")
 ```
 
 </details>
@@ -309,11 +309,11 @@ Runnable source: 5 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/models/template.spl", "class RestaurantTemplate")
-Then_file_contains("examples/06_io/restaurant_webapp/models/template.spl", "class RestaurantTemplateCodec")
-Then_file_contains("examples/06_io/restaurant_webapp/models/template.spl", "fn encode")
-Then_file_contains("examples/06_io/restaurant_webapp/models/template.spl", "fn decode")
-Then_file_contains("examples/06_io/restaurant_webapp/models/template.spl", "Repository<RestaurantTemplate>")
+Then_file_contains("models/template.spl", "class RestaurantTemplate")
+Then_file_contains("models/template.spl", "class RestaurantTemplateCodec")
+Then_file_contains("models/template.spl", "fn encode")
+Then_file_contains("models/template.spl", "fn decode")
+Then_file_contains("models/template.spl", "Repository<RestaurantTemplate>")
 ```
 
 </details>
@@ -336,10 +336,10 @@ Runnable source: 4 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/models/menu_item.spl", "class MenuItem")
-Then_file_contains("examples/06_io/restaurant_webapp/models/menu_item.spl", "price: i64")
-Then_file_contains("examples/06_io/restaurant_webapp/models/menu_item.spl", "available: bool")
-Then_file_contains("examples/06_io/restaurant_webapp/models/menu_item.spl", "fn format_price")
+Then_file_contains("models/menu_item.spl", "class MenuItem")
+Then_file_contains("models/menu_item.spl", "price: i64")
+Then_file_contains("models/menu_item.spl", "available: bool")
+Then_file_contains("models/menu_item.spl", "fn format_price")
 ```
 
 </details>
@@ -362,10 +362,10 @@ Runnable source: 4 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/models/condition.spl", "class MenuCondition")
-Then_file_contains("examples/06_io/restaurant_webapp/models/condition.spl", "fn evaluate_condition")
-Then_file_contains("examples/06_io/restaurant_webapp/models/condition.spl", "time_after")
-Then_file_contains("examples/06_io/restaurant_webapp/models/condition.spl", "day_of_week")
+Then_file_contains("models/condition.spl", "class MenuCondition")
+Then_file_contains("models/condition.spl", "fn evaluate_condition")
+Then_file_contains("models/condition.spl", "time_after")
+Then_file_contains("models/condition.spl", "day_of_week")
 ```
 
 </details>
@@ -388,10 +388,10 @@ Runnable source: 4 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/models/order.spl", "class Order")
-Then_file_contains("examples/06_io/restaurant_webapp/models/order.spl", "status: text")
-Then_file_contains("examples/06_io/restaurant_webapp/models/order.spl", "payment_status: text")
-Then_file_contains("examples/06_io/restaurant_webapp/models/order.spl", "fn format_order_sticker")
+Then_file_contains("models/order.spl", "class Order")
+Then_file_contains("models/order.spl", "status: text")
+Then_file_contains("models/order.spl", "payment_status: text")
+Then_file_contains("models/order.spl", "fn format_order_sticker")
 ```
 
 </details>
@@ -418,11 +418,11 @@ Runnable source: 5 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "ControllerContext")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "csrf_token_for_session")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "verify_csrf_token")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "render_page")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "render_redirect")
+Then_file_contains("controllers/admin_controller.spl", "ControllerContext")
+Then_file_contains("controllers/admin_controller.spl", "csrf_token_for_session")
+Then_file_contains("controllers/admin_controller.spl", "verify_csrf_token")
+Then_file_contains("controllers/admin_controller.spl", "render_page")
+Then_file_contains("controllers/admin_controller.spl", "render_redirect")
 ```
 
 </details>
@@ -445,10 +445,10 @@ Runnable source: 4 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "session_set")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "session_get")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "session_destroy")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "require_admin")
+Then_file_contains("controllers/admin_controller.spl", "session_set")
+Then_file_contains("controllers/admin_controller.spl", "session_get")
+Then_file_contains("controllers/admin_controller.spl", "session_destroy")
+Then_file_contains("controllers/admin_controller.spl", "require_admin")
 ```
 
 </details>
@@ -473,11 +473,11 @@ Runnable source: 5 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "action_templates_index")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "action_template_create")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "action_template_edit")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "action_template_update")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "action_template_delete")
+Then_file_contains("controllers/admin_controller.spl", "action_templates_index")
+Then_file_contains("controllers/admin_controller.spl", "action_template_create")
+Then_file_contains("controllers/admin_controller.spl", "action_template_edit")
+Then_file_contains("controllers/admin_controller.spl", "action_template_update")
+Then_file_contains("controllers/admin_controller.spl", "action_template_delete")
 ```
 
 </details>
@@ -500,10 +500,10 @@ Runnable source: 4 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "action_group_create")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "action_item_create")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "action_condition_create")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/admin_controller.spl", "action_additional_create")
+Then_file_contains("controllers/admin_controller.spl", "action_group_create")
+Then_file_contains("controllers/admin_controller.spl", "action_item_create")
+Then_file_contains("controllers/admin_controller.spl", "action_condition_create")
+Then_file_contains("controllers/admin_controller.spl", "action_additional_create")
 ```
 
 </details>
@@ -524,9 +524,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/menu_controller.spl", "@public")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/menu_controller.spl", "action_index")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/menu_controller.spl", "action_show")
+Then_file_contains("controllers/menu_controller.spl", "@public")
+Then_file_contains("controllers/menu_controller.spl", "action_index")
+Then_file_contains("controllers/menu_controller.spl", "action_show")
 ```
 
 </details>
@@ -547,9 +547,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/order_controller.spl", "action_send_to_cook")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/order_controller.spl", "action_print_sticker")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/order_controller.spl", "format_order_sticker")
+Then_file_contains("controllers/order_controller.spl", "action_send_to_cook")
+Then_file_contains("controllers/order_controller.spl", "action_print_sticker")
+Then_file_contains("controllers/order_controller.spl", "format_order_sticker")
 ```
 
 </details>
@@ -572,9 +572,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/views/layouts/application.html", "{{content}}")
-Then_file_contains("examples/06_io/restaurant_webapp/views/layouts/application.html", "{{>shared/_flash}}")
-Then_file_contains("examples/06_io/restaurant_webapp/views/layouts/application.html", "navbar")
+Then_file_contains("views/layouts/application.html", "{{content}}")
+Then_file_contains("views/layouts/application.html", "{{>shared/_flash}}")
+Then_file_contains("views/layouts/application.html", "navbar")
 ```
 
 </details>
@@ -593,8 +593,8 @@ Runnable source: 2 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/views/admin/login.html", "csrf_token")
-Then_file_contains("examples/06_io/restaurant_webapp/views/admin/login.html", "{{#layout")
+Then_file_contains("views/admin/login.html", "csrf_token")
+Then_file_contains("views/admin/login.html", "{{#layout")
 ```
 
 </details>
@@ -615,9 +615,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/views/menu/show.html", "{{#each groups}}")
-Then_file_contains("examples/06_io/restaurant_webapp/views/menu/show.html", "{{#each items}}")
-Then_file_contains("examples/06_io/restaurant_webapp/views/menu/show.html", "condition-badge")
+Then_file_contains("views/menu/show.html", "{{#each groups}}")
+Then_file_contains("views/menu/show.html", "{{#each items}}")
+Then_file_contains("views/menu/show.html", "condition-badge")
 ```
 
 </details>
@@ -639,7 +639,7 @@ Runnable source: 1 line folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/models/menu_item.spl", "fn format_price")
+Then_file_contains("models/menu_item.spl", "fn format_price")
 ```
 
 </details>
@@ -666,9 +666,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/models/order.spl", "ORDER #")
-Then_file_contains("examples/06_io/restaurant_webapp/models/order.spl", "Table:")
-Then_file_contains("examples/06_io/restaurant_webapp/models/order.spl", "Total:")
+Then_file_contains("models/order.spl", "ORDER #")
+Then_file_contains("models/order.spl", "Table:")
+Then_file_contains("models/order.spl", "Total:")
 ```
 
 </details>
@@ -691,7 +691,7 @@ Runnable source: 1 line folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/models/condition.spl", "true")
+Then_file_contains("models/condition.spl", "true")
 ```
 
 </details>
@@ -721,11 +721,11 @@ Runnable source: 5 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/models/payment.spl", "class Payment")
-Then_file_contains("examples/06_io/restaurant_webapp/models/payment.spl", "card_last_four")
-Then_file_contains("examples/06_io/restaurant_webapp/models/payment.spl", "transaction_id")
-Then_file_contains("examples/06_io/restaurant_webapp/models/payment.spl", "fn encode")
-Then_file_contains("examples/06_io/restaurant_webapp/models/payment.spl", "fn decode")
+Then_file_contains("models/payment.spl", "class Payment")
+Then_file_contains("models/payment.spl", "card_last_four")
+Then_file_contains("models/payment.spl", "transaction_id")
+Then_file_contains("models/payment.spl", "fn encode")
+Then_file_contains("models/payment.spl", "fn decode")
 ```
 
 </details>
@@ -746,9 +746,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/models/payment.spl", "fn mock_gateway_charge")
-Then_file_contains("examples/06_io/restaurant_webapp/models/payment.spl", "mock_txn_")
-Then_file_contains("examples/06_io/restaurant_webapp/models/payment.spl", "Card declined")
+Then_file_contains("models/payment.spl", "fn mock_gateway_charge")
+Then_file_contains("models/payment.spl", "mock_txn_")
+Then_file_contains("models/payment.spl", "Card declined")
 ```
 
 </details>
@@ -771,10 +771,10 @@ Runnable source: 4 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/models/payment.spl", "desk_credit")
-Then_file_contains("examples/06_io/restaurant_webapp/models/payment.spl", "gate_pay")
-Then_file_contains("examples/06_io/restaurant_webapp/models/payment.spl", "store_checkout")
-Then_file_contains("examples/06_io/restaurant_webapp/models/payment.spl", "fn is_valid_payment_method")
+Then_file_contains("models/payment.spl", "desk_credit")
+Then_file_contains("models/payment.spl", "gate_pay")
+Then_file_contains("models/payment.spl", "store_checkout")
+Then_file_contains("models/payment.spl", "fn is_valid_payment_method")
 ```
 
 </details>
@@ -797,10 +797,10 @@ Runnable source: 4 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/payment_controller.spl", "action_desk_pay")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/payment_controller.spl", "action_gate_pay")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/payment_controller.spl", "action_store_checkout")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/payment_controller.spl", "mock_gateway_charge")
+Then_file_contains("controllers/payment_controller.spl", "action_desk_pay")
+Then_file_contains("controllers/payment_controller.spl", "action_gate_pay")
+Then_file_contains("controllers/payment_controller.spl", "action_store_checkout")
+Then_file_contains("controllers/payment_controller.spl", "mock_gateway_charge")
 ```
 
 </details>
@@ -819,8 +819,8 @@ Runnable source: 2 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/payment_controller.spl", "build_payment_receipt_email")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/payment_controller.spl", "send_notification")
+Then_file_contains("controllers/payment_controller.spl", "build_payment_receipt_email")
+Then_file_contains("controllers/payment_controller.spl", "send_notification")
 ```
 
 </details>
@@ -841,9 +841,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/routes.sdn", "/admin/orders/:order_id/desk-pay")
-Then_file_contains("examples/06_io/restaurant_webapp/routes.sdn", "/admin/orders/:order_id/gate-pay")
-Then_file_contains("examples/06_io/restaurant_webapp/routes.sdn", "/checkout/:order_id")
+Then_file_contains("routes.sdn", "/admin/orders/:order_id/desk-pay")
+Then_file_contains("routes.sdn", "/admin/orders/:order_id/gate-pay")
+Then_file_contains("routes.sdn", "/checkout/:order_id")
 ```
 
 </details>
@@ -866,10 +866,10 @@ Runnable source: 4 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/views/payment/desk_pay.html", "card_number")
-Then_file_contains("examples/06_io/restaurant_webapp/views/payment/desk_pay.html", "csrf_token")
-Then_file_contains("examples/06_io/restaurant_webapp/views/payment/gate_pay.html", "card_number")
-Then_file_contains("examples/06_io/restaurant_webapp/views/payment/store_checkout.html", "card_number")
+Then_file_contains("views/payment/desk_pay.html", "card_number")
+Then_file_contains("views/payment/desk_pay.html", "csrf_token")
+Then_file_contains("views/payment/gate_pay.html", "card_number")
+Then_file_contains("views/payment/store_checkout.html", "card_number")
 ```
 
 </details>
@@ -894,10 +894,10 @@ Runnable source: 4 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/models/delivery.spl", "class DeliveryRequest")
-Then_file_contains("examples/06_io/restaurant_webapp/models/delivery.spl", "customer_name")
-Then_file_contains("examples/06_io/restaurant_webapp/models/delivery.spl", "address")
-Then_file_contains("examples/06_io/restaurant_webapp/models/delivery.spl", "estimated_time")
+Then_file_contains("models/delivery.spl", "class DeliveryRequest")
+Then_file_contains("models/delivery.spl", "customer_name")
+Then_file_contains("models/delivery.spl", "address")
+Then_file_contains("models/delivery.spl", "estimated_time")
 ```
 
 </details>
@@ -918,9 +918,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/delivery_controller.spl", "action_request_delivery")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/delivery_controller.spl", "action_update_status")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/delivery_controller.spl", "find_pending_deliveries")
+Then_file_contains("controllers/delivery_controller.spl", "action_request_delivery")
+Then_file_contains("controllers/delivery_controller.spl", "action_update_status")
+Then_file_contains("controllers/delivery_controller.spl", "find_pending_deliveries")
 ```
 
 </details>
@@ -939,8 +939,8 @@ Runnable source: 2 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/delivery_controller.spl", "build_delivery_confirmation_email")
-Then_file_contains("examples/06_io/restaurant_webapp/controllers/delivery_controller.spl", "send_notification")
+Then_file_contains("controllers/delivery_controller.spl", "build_delivery_confirmation_email")
+Then_file_contains("controllers/delivery_controller.spl", "send_notification")
 ```
 
 </details>
@@ -959,8 +959,8 @@ Runnable source: 2 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/routes.sdn", "/delivery/:order_id/request")
-Then_file_contains("examples/06_io/restaurant_webapp/routes.sdn", "/admin/deliveries")
+Then_file_contains("routes.sdn", "/delivery/:order_id/request")
+Then_file_contains("routes.sdn", "/admin/deliveries")
 ```
 
 </details>
@@ -985,10 +985,10 @@ Runnable source: 4 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/services/email_service.spl", "build_order_confirmation_email")
-Then_file_contains("examples/06_io/restaurant_webapp/services/email_service.spl", "build_order_status_email")
-Then_file_contains("examples/06_io/restaurant_webapp/services/email_service.spl", "build_delivery_confirmation_email")
-Then_file_contains("examples/06_io/restaurant_webapp/services/email_service.spl", "build_payment_receipt_email")
+Then_file_contains("services/email_service.spl", "build_order_confirmation_email")
+Then_file_contains("services/email_service.spl", "build_order_status_email")
+Then_file_contains("services/email_service.spl", "build_delivery_confirmation_email")
+Then_file_contains("services/email_service.spl", "build_payment_receipt_email")
 ```
 
 </details>
@@ -1007,8 +1007,8 @@ Runnable source: 2 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/services/email_service.spl", "<html>")
-Then_file_contains("examples/06_io/restaurant_webapp/services/email_service.spl", "format_price")
+Then_file_contains("services/email_service.spl", "<html>")
+Then_file_contains("services/email_service.spl", "format_price")
 ```
 
 </details>
@@ -1027,8 +1027,8 @@ Runnable source: 2 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/services/email_service.spl", "fn send_notification")
-Then_file_contains("examples/06_io/restaurant_webapp/services/email_service.spl", "[EMAIL]")
+Then_file_contains("services/email_service.spl", "fn send_notification")
+Then_file_contains("services/email_service.spl", "[EMAIL]")
 ```
 
 </details>
@@ -1053,10 +1053,10 @@ Runnable source: 4 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "payments")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "card_last_four")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "transaction_id")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "gateway_response")
+Then_file_contains("db/migrations.spl", "payments")
+Then_file_contains("db/migrations.spl", "card_last_four")
+Then_file_contains("db/migrations.spl", "transaction_id")
+Then_file_contains("db/migrations.spl", "gateway_response")
 ```
 
 </details>
@@ -1077,9 +1077,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "delivery_requests")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "customer_email")
-Then_file_contains("examples/06_io/restaurant_webapp/db/migrations.spl", "estimated_time")
+Then_file_contains("db/migrations.spl", "delivery_requests")
+Then_file_contains("db/migrations.spl", "customer_email")
+Then_file_contains("db/migrations.spl", "estimated_time")
 ```
 
 </details>
