@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/ormastes/simple/release/1.0.0/assets/brand/simple-iceman.svg" width="72" alt="Simple"></p>
+
 # simple-restaurant
 
 A restaurant and store web application written in [Simple](https://github.com/ormastes/simple). It doubles as a reference for the language's web stack: HTTP server, SQL database, server-side templates, sessions, CSRF protection, form validation and pagination.
