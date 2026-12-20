@@ -1,40 +1,52 @@
-# Simple Restaurant/Store Web App (`simple-restaurant`)
+<p align="center"><img src="https://raw.githubusercontent.com/ormastes/simple/release/1.0.0/assets/brand/simple-iceman.svg" width="72" alt="Simple"></p>
 
-**Canonical repository:** https://github.com/ormastes/simple-restaurant  
-**License:** Apache-2.0 (`LICENSE`)  
-**Issue Tracker:** https://github.com/ormastes/simple-restaurant/issues  
+# simple-restaurant
 
-**Simple web infra test vehicle** — exercises `web_framework`, `http_server`, `database/sql`, template SSR, sessions, CSRF, form validation, and pagination.
+A restaurant and store web application written in [Simple](https://github.com/ormastes/simple). It doubles as a reference for the language's web stack: HTTP server, SQL database, server-side templates, sessions, CSRF protection, form validation and pagination.
 
-## Provenance
-
-- **Donor repository:** `https://github.com/ormastes/simple` (`release/1.0.0` at `3b2f68390a7fe343dfd8b7dcce7f36a4a206ac4a`, path `examples/06_io/restaurant_webapp/`)
-- **Legacy status in `ormastes/simple`:** Frozen in Phase 1 (new changes and issues belong here)
-- **Tested SDK:** `rc-1.0.0-rc.74` (`linux-aarch64`, Phase-3b `compile --format=smf`)
-
-## Standalone Check (`rc-1.0.0-rc.74`)
-
-From an installed `rc-1.0.0-rc.74` SDK root:
-
-```sh
-bin/simple compile /path/to/simple-restaurant/tests/standalone_workflow_check.spl --format=smf -o /tmp/restaurant_workflow.smf
-```
-
-> **Note (Phase 2 migration items):** `models/*.spl` currently reference pre-1.0 `std.database` (`Column`, `ColumnType`, 2-arg `Repository.find_where`) and `form_validation` (`Required`, `MinLength`, `MaxLength`) signatures, and Phase-3b `native-build` requires checkout-local SCV inventory (`SCV-E-ADMISSION`). Full `main.spl` native build and runtime HTTP/DB execution are tracked for Phase 2 once `models/*.spl` are updated to 1.0 stdlib APIs and Stage-4 CLI / external `native-build` is deployed.
+Part of the Simple ecosystem: [simple](https://github.com/ormastes/simple) (language and compiler) and [simply](https://github.com/ormastes/simply).
 
 ## Features
 
-- **Templates:** Default restaurant (`appetizers`/`mains`/`desserts`/`drinks`) and store (`featured`/`regular`/`sale`)
-- **Groups & Items:** Menu categories, pricing in cents, availability rules, additional menus
-- **Orders & Delivery:** Order creation, status workflow, kitchen sticker formatting, email notifications
-- **Payment:** Mock gateway (`desk_credit`, `gate_pay`, `store_checkout`)
+- Menu templates for a restaurant (appetizers, mains, desserts, drinks) and a store (featured, regular, sale)
+- Groups and items with prices in cents, availability rules and additional menus
+- Orders and delivery with a status workflow, kitchen ticket formatting and email notifications
+- Payment through a mock gateway (`desk_credit`, `gate_pay`, `store_checkout`)
 
-## Visual Gallery
+## Status
 
-`1280x800` Pure-Simple Engine2D captures showing the Mains & Grill POS menu, live Table 04 order ticket (`Subtotal`, `Tax 8.5%`, `TOTAL DUE $106.33`), kitchen prep status card, and `studio_icon_catalog_v2` icons (`>= 16.5:1` WCAG AAA body contrast).
+Early (version 0.1.0). The standalone workflow check compiles with the Simple SDK. A full native build of `main.spl` and runtime HTTP/DB execution are pending: `models/*.spl` still use pre-1.0 `std.database` and form-validation signatures and need updating to the 1.0 standard library.
 
-| Theme | Preview |
+## Quick start
+
+With the Simple SDK installed, compile the standalone workflow check:
+
+```sh
+simple compile tests/standalone_workflow_check.spl --format=smf -o restaurant_workflow.smf
+```
+
+The package entry point is `main.spl` (see `package.sdn`).
+
+## Layout
+
+| Path | Contents |
+|------|----------|
+| `main.spl`, `routes.sdn`, `app.sdn` | Entry point, routes, app configuration |
+| `models/`, `controllers/`, `services/`, `db/` | Domain models, request handlers, email service, migrations |
+| `views/`, `public/` | HTML templates and static assets |
+| `test/`, `tests/` | Integration and system specs, standalone workflow check |
+| `doc/` | Guide, specs and screenshots |
+
+## Screenshots
+
+| Liquid Dark | Aqua Light |
 |---|---|
-| **Liquid Dark** | ![Simple Restaurant POS Liquid Dark](doc/screenshots/restaurant_pos_liquid_dark.png) |
-| **Aqua Light** | ![Simple Restaurant POS Aqua Light](doc/screenshots/restaurant_pos_aqua_light.png) |
+| ![POS, Liquid Dark theme](doc/screenshots/restaurant_pos_liquid_dark.png) | ![POS, Aqua Light theme](doc/screenshots/restaurant_pos_aqua_light.png) |
 
+## Testing
+
+Specs live in `test/02_integration/app/restaurant_webapp_spec.spl` and `test/03_system/app/enterprise/restaurant_vertical_spec.spl`. CI (`.github/workflows/ci.yml`) verifies the manifest and builds against the Simple SDK.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
