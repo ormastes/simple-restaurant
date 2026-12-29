@@ -1,0 +1,68 @@
+#!/bin/sh
+# Starts the built server on the address in app.sdn, places an order with curl,
+# stops the process, starts it again and reads the order back.
+#
+# usage: sh scripts/live_order_check.shs <server program>
+set -eu
+server=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+work=$(mktemp -d)
+cp app.sdn "$work/"
+cd "$work"
+url=http://$(sed -n 's/^ *listen: "\(.*\)"/\1/p' app.sdn)
+pid=""
+stop() {
+    [ -z "$pid" ] || { kill -9 "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; }
+    pid=""
+}
+trap 'stop; rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+fail() { echo "ERROR: $1" >&2; cat server.log answer >&2 2>/dev/null || true; exit 1; }
+
+start() {
+    "$server" >> server.log 2>&1 &
+    pid=$!
+    tries=0
+    until curl -s -m 2 -o answer "$url/"; do
+        kill -0 "$pid" 2>/dev/null || fail "the server ended"
+        tries=$((tries + 1))
+        [ "$tries" -lt 50 ] || fail "the server does not answer"
+        sleep 0.2
+    done
+}
+# expect <status> <curl arguments>: the body is left in `answer`.
+expect() {
+    wanted=$1; shift
+    got=$(curl -s -m 10 -o answer -w '%{http_code}' "$@") || fail "no answer to: $*"
+    [ "$got" = "$wanted" ] || fail "status $got, not $wanted: $*"
+    echo "$got $(cat answer)"
+}
+order() {
+    wanted=$1; table=$2; subtotal=$3
+    expect "$wanted" "$url/order" --data-urlencode request_key=ci-1 \
+        --data-urlencode "table_number=$table" --data-urlencode "subtotal=$subtotal" \
+        --data-urlencode 'items_json=[{"name":"Soup","unit_cents":900,"qty":2}]'
+}
+
+# Another program on this address would make every check below meaningless.
+if curl -s -m 2 -o /dev/null "$url/"; then fail "$url is already in use"; fi
+
+start
+order 400 T4 1
+expect 404 "$url/order/1/status"
+order 201 T4 1800
+order 200 T4 1800
+order 409 T5 1800
+expect 200 "$url/order/1/status"
+grep -qF '"table_number": "T4"' answer || fail "wrong table"
+grep -qF '"total": 1980}' answer || fail "wrong total"
+cp answer before
+
+stop
+if curl -s -m 2 -o /dev/null "$url/"; then fail "the server still answers after it was stopped"; fi
+
+start
+expect 200 "$url/order/1/status"
+cmp before answer || fail "the order changed over the restart"
+order 200 T4 1800
+expect 404 "$url/order/2/status"
+echo "live order check: PASS"
