@@ -1,9 +1,10 @@
-use std.database.{DbCodec, DbValue, DbRow, TableSchema, Column, ColumnType, Database}
-use std.web_framework.model.{Repository}
-use std.web_framework.pagination.{Paginator, Page}
+use std.database.pure_sql.{PureDatabase}
+use std.database.sql.types.{DbValue, DbRow, DbError}
 
-class Order:
+pub class Order:
     id: i64
+    # Chosen by the client. A second create with the same key is the same order.
+    request_key: text
     table_number: text
     status: text
     items_json: text
@@ -16,77 +17,67 @@ class Order:
     created_at: text
     updated_at: text
 
-class OrderCodec:
-    fn table_name() -> text:
-        "orders"
+val ORDER_COLUMNS = "id, request_key, table_number, status, items_json, subtotal, tax, total, payment_method, payment_status, notes, created_at, updated_at"
 
-    fn columns() -> List<text>:
-        ["table_number", "status", "items_json", "subtotal", "tax", "total",
-         "payment_method", "payment_status", "notes", "created_at", "updated_at"]
+fn order_from_row(row: DbRow) -> Order:
+    Order(
+        id: row.get_int("id") ?? 0,
+        request_key: row.get_text("request_key") ?? "",
+        table_number: row.get_text("table_number") ?? "",
+        status: row.get_text("status") ?? "",
+        items_json: row.get_text("items_json") ?? "",
+        subtotal: row.get_int("subtotal") ?? 0,
+        tax: row.get_int("tax") ?? 0,
+        total: row.get_int("total") ?? 0,
+        payment_method: row.get_text("payment_method") ?? "",
+        payment_status: row.get_text("payment_status") ?? "",
+        notes: row.get_text("notes") ?? "",
+        created_at: row.get_text("created_at") ?? "",
+        updated_at: row.get_text("updated_at") ?? ""
+    )
 
-    fn encode(o: Order) -> List<DbValue>:
-        [
-            DbValue.text(o.table_number),
-            DbValue.text(o.status),
-            DbValue.text(o.items_json),
-            DbValue.integer(o.subtotal),
-            DbValue.integer(o.tax),
-            DbValue.integer(o.total),
-            DbValue.text(o.payment_method),
-            DbValue.text(o.payment_status),
-            DbValue.text(o.notes),
-            DbValue.text(o.created_at),
-            DbValue.text(o.updated_at)
-        ]
+fn select_orders(mut db: PureDatabase, rest: text, params: [DbValue]) -> Result<[Order], DbError>:
+    val rows = db.query("SELECT {ORDER_COLUMNS} FROM orders {rest}", params)?
+    var orders: [Order] = []
+    for row in rows:
+        orders.push(order_from_row(row))
+    Ok(orders)
 
-    fn decode(row: DbRow) -> Order:
-        Order(
-            id: row.get_i64("id"),
-            table_number: row.get_text("table_number"),
-            status: row.get_text("status"),
-            items_json: row.get_text("items_json"),
-            subtotal: row.get_i64("subtotal"),
-            tax: row.get_i64("tax"),
-            total: row.get_i64("total"),
-            payment_method: row.get_text("payment_method"),
-            payment_status: row.get_text("payment_status"),
-            notes: row.get_text("notes"),
-            created_at: row.get_text("created_at"),
-            updated_at: row.get_text("updated_at")
-        )
+fn first_order(orders: [Order]) -> Order?:
+    if orders.len() == 0:
+        return None
+    Some(orders[0])
 
-    fn schema() -> TableSchema:
-        TableSchema(
-            name: "orders",
-            columns: [
-                Column(name: "id", col_type: ColumnType.integer, primary_key: true, auto_increment: true),
-                Column(name: "table_number", col_type: ColumnType.text, nullable: false),
-                Column(name: "status", col_type: ColumnType.text, nullable: false),
-                Column(name: "items_json", col_type: ColumnType.text, nullable: false),
-                Column(name: "subtotal", col_type: ColumnType.integer, nullable: false),
-                Column(name: "tax", col_type: ColumnType.integer, nullable: false),
-                Column(name: "total", col_type: ColumnType.integer, nullable: false),
-                Column(name: "payment_method", col_type: ColumnType.text, nullable: false),
-                Column(name: "payment_status", col_type: ColumnType.text, nullable: false),
-                Column(name: "notes", col_type: ColumnType.text, nullable: false),
-                Column(name: "created_at", col_type: ColumnType.text, nullable: false),
-                Column(name: "updated_at", col_type: ColumnType.text, nullable: false)
-            ]
-        )
+pub fn all_orders(mut db: PureDatabase) -> Result<[Order], DbError>:
+    select_orders(db, "ORDER BY id", [])
 
-fn create_order_repository(db: Database) -> Repository<Order>:
-    Repository<Order>(db: db, codec: OrderCodec())
+pub fn find_order_by_id(mut db: PureDatabase, id: i64) -> Result<Order?, DbError>:
+    val orders = select_orders(db, "WHERE id = ?", [DbValue.Integer(id)])?
+    Ok(first_order(orders))
 
-fn find_orders_by_status(repo: Repository<Order>, status: text) -> List<Order>:
-    repo.find_where("status = ? ORDER BY created_at DESC", [DbValue.text(status)])
+pub fn find_order_by_request_key(mut db: PureDatabase, request_key: text) -> Result<Order?, DbError>:
+    val orders = select_orders(db, "WHERE request_key = ?", [DbValue.Text(request_key)])?
+    Ok(first_order(orders))
 
-fn find_all_orders(repo: Repository<Order>) -> List<Order>:
-    repo.find_where("1=1 ORDER BY created_at DESC", [])
+pub fn insert_order(mut db: PureDatabase, order: Order) -> Result<i64, DbError>:
+    """Store a new order and return its id. The id in `order` is ignored."""
+    db.exec("INSERT INTO orders (request_key, table_number, status, items_json, subtotal, tax, total, payment_method, payment_status, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+        DbValue.Text(order.request_key),
+        DbValue.Text(order.table_number),
+        DbValue.Text(order.status),
+        DbValue.Text(order.items_json),
+        DbValue.Integer(order.subtotal),
+        DbValue.Integer(order.tax),
+        DbValue.Integer(order.total),
+        DbValue.Text(order.payment_method),
+        DbValue.Text(order.payment_status),
+        DbValue.Text(order.notes),
+        DbValue.Text(order.created_at),
+        DbValue.Text(order.updated_at)
+    ])?
+    Ok(db.last_insert_rowid())
 
-fn find_order_by_id(repo: Repository<Order>, id: i64) -> Result<Order, text>:
-    repo.find_by_id(id)
-
-fn format_order_sticker(order: Order) -> text:
+pub fn format_order_sticker(order: Order) -> text:
     var sticker = "================================\n"
     sticker = sticker + "  ORDER #{order.id}\n"
     sticker = sticker + "  Table: {order.table_number}\n"

@@ -1,3 +1,5 @@
+# The routes of the whole application. The server does not read this file yet: it
+# serves only POST /order and GET /order/:id/status (services/order_server.spl).
 routes:
   # Public menu view
   - method: GET

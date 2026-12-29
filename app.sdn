@@ -4,7 +4,7 @@ app:
   secret_key: "${RESTAURANT_SECRET_KEY}"
 
 server:
-  listen: "0.0.0.0:3001"
+  listen: "127.0.0.1:3001"
   worker_count: 0
 
 database:

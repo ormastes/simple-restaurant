@@ -6,7 +6,8 @@ component and reviewers of its spec share one pinned definition.
 Run `simple test test/02_integration/app/restaurant_webapp_spec.spl`; read the per-scenario verdicts in
 the `Results:` summary. Scenarios assert on checked-in files.
 ## Compatibility and limitations
-Runtime HTTP and database workflows, performance, stress and
+The order path over HTTP and its data file are checked by
+order_http_restart_spec.spl. Other runtime workflows, performance, stress and
 unrelated sibling features are out of scope.
 """
 # @req: REQ-APP-APP_RESTAURANT_WEBAPP-001
@@ -65,10 +66,10 @@ extern fn rt_file_read_text(path: text) -> text?
 
 describe "Restaurant Webapp Structure":
     # @manual: show
-    it "has main entry point with WebApp.create":
-        Then_file_contains("main.spl", "WebApp.create")
-        Then_file_contains("main.spl", "mount_routes")
-        Then_file_contains("main.spl", "app.start")
+    it "has main entry point that starts the order server":
+        Then_file_contains("main.spl", "open_restaurant_server")
+        Then_file_contains("main.spl", "serve_until")
+        Then_file_contains("main.spl", "app.sdn")
 
     # @manual: show
     it "has app.sdn configuration":

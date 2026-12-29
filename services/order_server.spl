@@ -1,0 +1,79 @@
+# The HTTP server of the restaurant: the order routes over one data file.
+#
+# It does not use std.web_framework.app.WebApp: in the 1.0 SDK WebApp.start()
+# prints "Listening" without opening a socket.
+use std.database.pure_sql.{PureDatabase}
+use std.database.sql.types.{DbError}
+use std.nogc_sync_mut.http_server.router.{Router}
+use std.nogc_sync_mut.http_server.server.{SimpleHttpServer, SecureServerPolicy, plaintext_development_capability}
+use std.nogc_sync_mut.io.tcp.{TcpListener}
+use controllers.customer_order_controller.{ORDER_STATUS_ROUTE, action_create, action_status}
+use db.migrations.{migrate_orders}
+
+pub class RestaurantServer:
+    # The bound address, with the port the system chose for port 0.
+    address: text
+    database: PureDatabase
+    listener: TcpListener
+    http: SimpleHttpServer
+
+    me serve_until(stop: fn() -> bool) -> Result<(), text>:
+        """Answer requests, one at a time, until `stop` is true; then close the
+        socket and the data file."""
+        self.http = self.http.with_stop_predicate(stop)
+        self.http.running = true
+        self.http.serve_loop(self.listener)
+        match self.database.close():
+            Ok(_): Ok(())
+            Err(error): Err(error.message())
+
+fn open_database(path: text) -> Result<PureDatabase, DbError>:
+    var database = PureDatabase.open(path)?
+    migrate_orders(database)?
+    Ok(database)
+
+pub fn open_restaurant_server(database_path: text, listen: text) -> Result<RestaurantServer, text>:
+    # Without a file the engine would keep the orders in memory and lose them.
+    if database_path == "":
+        return Err("app.sdn names no data file (database: path)")
+    if listen == "":
+        return Err("app.sdn names no address (server: listen)")
+    # The socket first: when the port is taken, the data file is not touched.
+    var listener = match TcpListener.bind(listen):
+        Ok(bound): bound
+        Err(error): return Err(error.message)
+    val opened = open_database(database_path)
+    if opened.is_err():
+        val _closed = listener.close()
+        return Err(opened.unwrap_err().message())
+    val database = opened.unwrap()
+    val address = match listener.local_addr():
+        Ok(bound): bound
+        Err(error): return Err(error.message)
+
+    var router = Router.new()
+    router.post("/order", \request: action_create(database, request))
+    router.get(ORDER_STATUS_ROUTE, \request: action_status(database, request))
+
+    val capability = plaintext_development_capability("restaurant server without TLS")?
+    val http = SimpleHttpServer.new("", 0, router).with_policy(SecureServerPolicy.plaintext_dev(capability)).with_inline_accept()
+    Ok(RestaurantServer(address: address, database: database, listener: listener, http: http))
+
+# --- app.sdn ---
+
+fn setting(config: text, section: text, name: text) -> text:
+    """The value of `name` in a top-level section, without quotes; "" if absent."""
+    var current = ""
+    for line in config.split("\n"):
+        val trimmed = line.trim()
+        if trimmed != "" and not line.starts_with(" "):
+            current = trimmed
+        elif current == section + ":" and trimmed.starts_with(name + ":"):
+            return trimmed.substring(name.byte_len() + 1).trim().replace("\"", "")
+    ""
+
+pub fn listen_address_from(config: text) -> text:
+    setting(config, "server", "listen")
+
+pub fn database_path_from(config: text) -> text:
+    setting(config, "database", "path")

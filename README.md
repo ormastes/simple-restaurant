@@ -15,11 +15,50 @@ Part of the Simple ecosystem: [simple](https://github.com/ormastes/simple) (lang
 
 ## Status
 
-Early (version 0.1.0). The standalone workflow check compiles with the Simple SDK. A full native build of `main.spl` and runtime HTTP/DB execution are pending: `models/*.spl` still use pre-1.0 `std.database` and form-validation signatures and need updating to the 1.0 standard library.
+Early (version 0.1.0). One path works end to end: a customer order.
+
+**Works.** `main.spl` starts an HTTP server. `POST /order` stores an order in the data file (`restaurant.db`, Simple's embedded SQL engine), `GET /order/:id/status` reads it back, and the order is still there after a restart. A repeated create with the same `request_key` returns the first order; the same key with different content gets 409. An order that is not valid gets 400 and nothing is stored.
+
+**How it was checked.** With the bootstrap seed interpreter on Windows and SDK sources at `414bab6fd07`. A native build of `main.spl` has not been verified.
+
+**Limits of the order path**
+
+- No TLS and no login. The server listens on `127.0.0.1:3001` by default (`app.sdn`) and answers one request at a time.
+- Item names and prices come from the client. The server checks that they add up, but not against a menu.
+- Order numbers count up, so anyone who can reach the server can read the table, items and total of any order. Notes are not returned.
+
+**Not working yet**
+
+- Every other route in `routes.sdn` gets 404: menu pages, admin pages, payment and delivery. `controllers/{admin,menu,order,payment,delivery}_controller.spl`, `services/email_service.spl` and the models other than `models/order.spl` still use the pre-1.0 `std.database` and `std.web_framework` APIs.
+- Only the `orders` table is created. The embedded SQL engine refuses the other tables as written in `db/migrations.spl` (`DEFAULT (datetime('now'))`, `FOREIGN KEY`).
+- `std.web_framework.app.WebApp` is not used, because its `start()` in this SDK does not open a socket.
+- The payment gateway is a mock (`mock_gateway_charge` in `models/payment.spl`). No payment provider is connected, and the payment routes are not served.
 
 ## Quick start
 
-With the Simple SDK installed, compile the standalone workflow check:
+Run these from the repository root, with the Simple SDK installed. Start the server:
+
+```sh
+simple run main.spl
+```
+
+An order is a form with these fields:
+
+| Field | Content |
+|-------|---------|
+| `request_key` | Required, chosen by the client, at most 100 bytes. Send the same key when you repeat a request |
+| `items_json` | Required, for example `[{"name":"Soup","unit_cents":900,"qty":2}]` |
+| `subtotal` | Required, the sum of `unit_cents` * `qty` |
+| `table_number`, `notes` | Optional text |
+
+```sh
+curl http://127.0.0.1:3001/order --data-urlencode request_key=order-1 \
+  --data-urlencode table_number=T4 --data-urlencode subtotal=1800 \
+  --data-urlencode 'items_json=[{"name":"Soup","unit_cents":900,"qty":2}]'
+curl http://127.0.0.1:3001/order/1/status
+```
+
+The standalone workflow check needs no server:
 
 ```sh
 simple compile tests/standalone_workflow_check.spl --format=smf -o restaurant_workflow.smf
@@ -46,6 +85,8 @@ The package entry point is `main.spl` (see `package.sdn`).
 ## Testing
 
 Specs live in `test/02_integration/app/restaurant_webapp_spec.spl` and `test/03_system/app/enterprise/restaurant_vertical_spec.spl`. CI (`.github/workflows/ci.yml`) verifies the manifest and builds against the Simple SDK.
+
+`test/02_integration/app/order_http_restart_spec.spl` places orders over HTTP and reads them back after a restart. `restaurant_webapp_spec.spl` only checks that expected text is present in the source files. CI does not run the order spec yet.
 
 ## License
 
