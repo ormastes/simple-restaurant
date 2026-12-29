@@ -19,7 +19,7 @@ Early (version 0.1.0). One path works end to end: a customer order.
 
 **Works.** `main.spl` starts an HTTP server. `POST /order` stores an order in the data file (`restaurant.db`, Simple's embedded SQL engine), `GET /order/:id/status` reads it back, and the order is still there after a restart. A repeated create with the same `request_key` returns the first order; the same key with different content gets 409. An order that is not valid gets 400 and nothing is stored.
 
-**How it was checked.** With the Simple interpreter on Windows and SDK sources at `414bab6fd07`. There is no native build yet: the one attempt, with a development compiler, stopped on an import error inside the compiler (`plugins.backend_registry`) before it reached this code.
+**How it was checked.** With the bootstrap seed interpreter on Windows and SDK sources at `414bab6fd07`. A native build of `main.spl` has not been verified.
 
 **Limits of the order path**
 
