@@ -28,7 +28,7 @@ pub class RestaurantServer:
             Err(error): Err(error.message())
 
 fn open_database(path: text) -> Result<PureDatabase, DbError>:
-    var database = PureDatabase.open(path)?
+    var database: PureDatabase = PureDatabase.open(path)?
     migrate_orders(database)?
     Ok(database)
 
@@ -39,15 +39,15 @@ pub fn open_restaurant_server(database_path: text, listen: text) -> Result<Resta
     if listen == "":
         return Err("app.sdn names no address (server: listen)")
     # The socket first: when the port is taken, the data file is not touched.
-    var listener = match TcpListener.bind(listen):
+    var listener: TcpListener = match TcpListener.bind(listen):
         Ok(bound): bound
         Err(error): return Err(error.message)
-    val opened = open_database(database_path)
-    if opened.is_err():
-        val _closed = listener.close()
-        return Err(opened.unwrap_err().message())
-    val database = opened.unwrap()
-    val address = match listener.local_addr():
+    val database: PureDatabase = match open_database(database_path):
+        Ok(opened): opened
+        Err(error):
+            val _closed = listener.close()
+            return Err(error.message())
+    val address: text = match listener.local_addr():
         Ok(bound): bound
         Err(error): return Err(error.message)
 

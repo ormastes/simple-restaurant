@@ -1,5 +1,5 @@
 use std.nogc_sync_mut.io.file_ops.{file_read_text}
-use services.order_server.{open_restaurant_server, listen_address_from, database_path_from}
+use services.order_server.{RestaurantServer, open_restaurant_server, listen_address_from, database_path_from}
 
 fn main() -> i64:
     val config = file_read_text("app.sdn")
@@ -8,7 +8,7 @@ fn main() -> i64:
             print "[RestaurantApp] cannot start: {reason}"
             1
         Ok(opened):
-            var server = opened
+            var server: RestaurantServer = opened
             print "[RestaurantApp] Listening on http://{server.address}"
             # Every order is stored before it is answered, so ending the process is safe.
             match server.serve_until(\: false):

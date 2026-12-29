@@ -22,7 +22,7 @@ use std.nogc_sync_mut.io.http_client_core.{http_request_raw_timeout}
 use std.nogc_sync_mut.io.tcp.{TcpListener, TcpStream}
 use std.nogc_sync_mut.io_runtime.{time_now_monotonic_ms}
 use models.order.{Order, all_orders}
-use services.order_server.{open_restaurant_server, listen_address_from, database_path_from}
+use services.order_server.{RestaurantServer, open_restaurant_server, listen_address_from, database_path_from}
 
 val WORK_DIR = "build/test-artifacts"
 val ANSWERS = "build/test-artifacts/order_http_answers.txt"
@@ -70,7 +70,7 @@ fn run_server(path: text, requests: [text], close: bool) -> [text]:
     match open_restaurant_server(path, "127.0.0.1:0"):
         Err(reason): ["not started: {reason}"]
         Ok(opened):
-            var running = opened
+            var running: RestaurantServer = opened
             val address = running.address
             val client = thread_spawn_with_args("http://{address}", requests.join("\n"), \origin, script: send_all(origin, script))
             val limit = time_now_monotonic_ms() + SESSION_LIMIT_MS
@@ -97,10 +97,22 @@ fn fresh(name: text) -> text:
 
 fn stored(path: text) -> [Order]:
     """What the data file holds, read without the server."""
-    var db = PureDatabase.open(path).unwrap()
-    val orders = all_orders(db).unwrap()
+    var db: PureDatabase = PureDatabase.open(path).unwrap()
+    val orders: [Order] = all_orders(db).unwrap()
     val _closed = db.close()
     orders
+
+fn ids_and_tables(orders: [Order]) -> [text]:
+    var out: [text] = []
+    for order in orders:
+        out.push("{order.id} {order.table_number}")
+    out
+
+fn statuses_of(answers: [text]) -> [text]:
+    var out: [text] = []
+    for answer in answers:
+        out.push(answer.split(" ")[0])
+    out
 
 describe "ordering over HTTP":
     it "creates an order, reads it back, and still has it after a restart":
@@ -151,7 +163,7 @@ describe "ordering over HTTP":
         expect(second[2]).to_start_with("201 ")
         expect(second[2]).to_contain("\"id\": 2,")
         expect(second[3]).to_equal("stopped")
-        expect(stored(path).map(\o: "{o.id} {o.table_number}")).to_equal(["1 T4", "2 T4"])
+        expect(ids_and_tables(stored(path))).to_equal(["1 T4", "2 T4"])
 
     it "refuses an invalid order and stores nothing":
         val path = fresh("order_invalid")
@@ -177,8 +189,9 @@ describe "ordering over HTTP":
         val answers = session(path, requests)
 
         expect(answers.len()).to_equal(requests.len() + 1)
-        val statuses = answers.map(\a: a.split(" ")[0])
-        expect(statuses[0:bad.len()]).to_equal(bad.map(\_b: "400"))
+        val statuses = statuses_of(answers)
+        for status in statuses[0:bad.len()]:
+            expect(status).to_equal("400")
         # Not found: there is no such order, and the admin pages are not served.
         expect(statuses[bad.len():]).to_equal(["404", "404", "404", "stopped"])
         expect(stored(path).len()).to_equal(0)

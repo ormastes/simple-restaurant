@@ -37,7 +37,7 @@ fn order_from_row(row: DbRow) -> Order:
     )
 
 fn select_orders(mut db: PureDatabase, rest: text, params: [DbValue]) -> Result<[Order], DbError>:
-    val rows = db.query("SELECT {ORDER_COLUMNS} FROM orders {rest}", params)?
+    val rows: [DbRow] = db.query("SELECT {ORDER_COLUMNS} FROM orders {rest}", params)?
     var orders: [Order] = []
     for row in rows:
         orders.push(order_from_row(row))
@@ -52,11 +52,11 @@ pub fn all_orders(mut db: PureDatabase) -> Result<[Order], DbError>:
     select_orders(db, "ORDER BY id", [])
 
 pub fn find_order_by_id(mut db: PureDatabase, id: i64) -> Result<Order?, DbError>:
-    val orders = select_orders(db, "WHERE id = ?", [DbValue.Integer(id)])?
+    val orders: [Order] = select_orders(db, "WHERE id = ?", [DbValue.Integer(id)])?
     Ok(first_order(orders))
 
 pub fn find_order_by_request_key(mut db: PureDatabase, request_key: text) -> Result<Order?, DbError>:
-    val orders = select_orders(db, "WHERE request_key = ?", [DbValue.Text(request_key)])?
+    val orders: [Order] = select_orders(db, "WHERE request_key = ?", [DbValue.Text(request_key)])?
     Ok(first_order(orders))
 
 pub fn insert_order(mut db: PureDatabase, order: Order) -> Result<i64, DbError>:
