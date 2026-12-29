@@ -194,6 +194,16 @@ describe "server settings":
         expect(listen_address_from(config)).to_equal("127.0.0.1:3001")
         expect(database_path_from(config)).to_equal("restaurant.db")
 
+    it "refuses to start without a data file or an address":
+        # What main.spl passes when app.sdn is empty or missing.
+        expect(database_path_from("")).to_equal("")
+        val no_file = open_restaurant_server("", "127.0.0.1:0")
+        expect(no_file.is_err()).to_equal(true)
+        expect(no_file.unwrap_err()).to_contain("names no data file")
+        val path = fresh("order_no_address")
+        expect(open_restaurant_server(path, "").unwrap_err()).to_contain("names no address")
+        expect(file_exists(path)).to_equal(false)
+
     it "refuses to start on an address that is in use, without touching the data file":
         val path = fresh("order_address")
         var holder = TcpListener.bind("127.0.0.1:0").unwrap()
