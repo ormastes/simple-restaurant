@@ -1,0 +1,184 @@
+"""An order placed over HTTP is stored in the data file and is still there after
+the server has stopped and started again.
+
+Each session starts a server on 127.0.0.1 (the system chooses the port), lets the
+standard library's HTTP client send its requests from a worker thread, and stops
+the server when the client is done or after SESSION_LIMIT_MS. Every new session
+opens the data file again. Nothing outlives the test process.
+
+Run from the repository root:
+`simple test test/02_integration/app/order_http_restart_spec.spl`
+"""
+# @cover services/order_server.spl 80%
+# @cover controllers/customer_order_controller.spl 80%
+# @cover models/order.spl 80%
+
+use std.spec
+use std.concurrent.thread.{thread_spawn_with_args}
+use std.database.pure_sql.{PureDatabase}
+use std.io_runtime.{file_delete, dir_create_all}
+use std.nogc_sync_mut.io.file_ops.{file_exists, file_read_text, file_write_text}
+use std.nogc_sync_mut.io.http_client_core.{http_request_raw_timeout}
+use std.nogc_sync_mut.io.tcp.{TcpListener, TcpStream}
+use std.nogc_sync_mut.io_runtime.{time_now_monotonic_ms}
+use models.order.{Order, all_orders}
+use services.order_server.{open_restaurant_server, listen_address_from, database_path_from}
+
+val WORK_DIR = "build/test-artifacts"
+val ANSWERS = "build/test-artifacts/order_http_answers.txt"
+val SESSION_LIMIT_MS: i64 = 30000
+
+# Two soups at 9.00 and one tea at 3.50: subtotal 21.50, tax 2.15, total 23.65.
+val ITEMS = "[\{\"name\":\"Soup\",\"unit_cents\":900,\"qty\":2\},\{\"name\":\"T\u00e9\",\"unit_cents\":350,\"qty\":1\}]"
+
+fn form(value: text) -> text:
+    """Percent-encode every byte that is not a letter or digit."""
+    val digits = "0123456789ABCDEF"
+    var out = ""
+    for byte in value.bytes():
+        val code = byte.to_i64()
+        val plain = (code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122)
+        if plain:
+            out = out + code.chr()
+        else:
+            out = out + "%" + digits[code / 16:code / 16 + 1] + digits[code % 16:code % 16 + 1]
+    out
+
+fn place(key: text, table: text, items: text, subtotal: text) -> text:
+    "POST /order request_key={form(key)}&table_number={form(table)}&notes={form("no salt & \"quick\"")}&items_json={form(items)}&subtotal={form(subtotal)}"
+
+fn send_all(origin: text, script: text) -> i64:
+    """Runs on the worker thread: one request per line, one answer per line."""
+    var answers: [text] = []
+    for line in script.split("\n"):
+        val parts = line.split(" ")
+        val body = if parts.len() > 2: parts[2] else: ""
+        val answer = http_request_raw_timeout(parts[0], origin + parts[1],
+            "Content-Type: application/x-www-form-urlencoded", body, 5000)
+        answers.push("{answer.0} {answer.1}{answer.2}")
+    val _written = file_write_text(ANSWERS, answers.join("\n"))
+    1
+
+fn session(path: text, requests: [text]) -> [text]:
+    """One run of the server on the data file. The last entry says how it ended."""
+    if file_exists(ANSWERS):
+        val _old = file_delete(ANSWERS)
+    match open_restaurant_server(path, "127.0.0.1:0"):
+        Err(reason): ["not started: {reason}"]
+        Ok(opened):
+            var running = opened
+            val address = running.address
+            val client = thread_spawn_with_args("http://{address}", requests.join("\n"), \origin, script: send_all(origin, script))
+            val limit = time_now_monotonic_ms() + SESSION_LIMIT_MS
+            val ended = running.serve_until(\: client.is_done() or time_now_monotonic_ms() > limit)
+            var answers: [text] = if file_exists(ANSWERS): file_read_text(ANSWERS).split("\n") else: ["no answers"]
+            val refused = TcpStream.connect_timeout(address, 500).is_err()
+            answers.push(if ended.is_ok() and client.is_done() and refused: "stopped" else: "not stopped cleanly")
+            answers
+
+fn fresh(name: text) -> text:
+    val _made = dir_create_all(WORK_DIR)
+    val path = "{WORK_DIR}/{name}.db"
+    for suffix in ["", ".wal", ".wal.next", ".commit.lock"]:
+        if file_exists(path + suffix):
+            val _gone = file_delete(path + suffix)
+    path
+
+fn stored(path: text) -> [Order]:
+    """What the data file holds, read without the server."""
+    var db = PureDatabase.open(path).unwrap()
+    val orders = all_orders(db).unwrap()
+    val _closed = db.close()
+    orders
+
+describe "ordering over HTTP":
+    it "creates an order, reads it back, and still has it after a restart":
+        val path = fresh("order_restart")
+        val first = session(path, [place("key-1", "T4", ITEMS, "2150"), "GET /order/1/status"])
+        val second = session(path, ["GET /order/1/status"])
+
+        expect(first.len()).to_equal(3)
+        expect(first[0]).to_start_with("201 ")
+        expect(first[0]).to_contain("\"id\": 1,")
+        expect(first[0]).to_contain("\"total\": 2365")
+        expect(first[1]).to_start_with("200 ")
+        expect(first[1]).to_contain("\"table_number\": \"T4\"")
+        expect(first[1]).to_contain("\"status\": \"pending\"")
+        expect(first[1]).to_contain("\"payment_status\": \"unpaid\"")
+        expect(first[1]).to_contain("\"total\": 2365")
+        expect(first[2]).to_equal("stopped")
+        # The same answer, from a new server that only has the file.
+        expect(second).to_equal([first[1], "stopped"])
+
+        val orders = stored(path)
+        expect(orders.len()).to_equal(1)
+        expect(orders[0].items_json).to_equal(ITEMS)
+        expect(orders[0].notes).to_equal("no salt & \"quick\"")
+        expect(orders[0].subtotal).to_equal(2150)
+        expect(orders[0].tax).to_equal(215)
+
+    it "answers a repeated request key with the first order, also after a restart":
+        val path = fresh("order_repeat")
+        val order = place("key-1", "T4", ITEMS, "2150")
+        val first = session(path, [order, order])
+        val second = session(path, [order, place("key-1", "T5", ITEMS, "2150"), place("key-2", "T4", ITEMS, "2150")])
+
+        expect(first[0]).to_start_with("201 ")
+        expect(first[1]).to_equal(first[0].replace("201 ", "200 "))
+        expect(second[0]).to_equal(first[1])
+        # The same key for another order is refused, not answered with the wrong order.
+        expect(second[1]).to_start_with("409 ")
+        # A new key is a new order.
+        expect(second[2]).to_start_with("201 ")
+        expect(second[2]).to_contain("\"id\": 2,")
+        expect(second[3]).to_equal("stopped")
+        expect(stored(path).map(\o: "{o.id} {o.table_number}")).to_equal(["1 T4", "2 T4"])
+
+    it "refuses an invalid order and stores nothing":
+        val path = fresh("order_invalid")
+        val bad = [
+            place("", "T4", ITEMS, "2150"),
+            place("k", "T4", "", "0"),
+            place("k", "T4", "soup", "0"),
+            place("k", "T4", "\{\}", "0"),
+            place("k", "T4", "[]", "0"),
+            place("k", "T4", "[1]", "1"),
+            place("k", "T4", "[\{\"name\":\"\",\"unit_cents\":900,\"qty\":1\}]", "900"),
+            place("k", "T4", "[\{\"name\":\"Soup\",\"unit_cents\":-900,\"qty\":1\}]", "-900"),
+            place("k", "T4", "[\{\"name\":\"Soup\",\"unit_cents\":900,\"qty\":0\}]", "0"),
+            place("k", "T4", "[\{\"name\":\"Soup\",\"unit_cents\":900,\"qty\":1.5\}]", "1350"),
+            place("k", "T4", "[\{\"name\":\"Soup\",\"unit_cents\":\"900\",\"qty\":1\}]", "900"),
+            place("k", "T4", ITEMS, "1"),
+            place("k", "T4", ITEMS, ""),
+            "POST /order"]
+        var requests = bad
+        requests.push("GET /order/1/status")
+        requests.push("GET /order/1x/status")
+        requests.push("GET /admin/orders")
+        val answers = session(path, requests)
+
+        expect(answers.len()).to_equal(requests.len() + 1)
+        val statuses = answers.map(\a: a.split(" ")[0])
+        expect(statuses[0:bad.len()]).to_equal(bad.map(\_b: "400"))
+        # Not found: there is no such order, and the admin pages are not served.
+        expect(statuses[bad.len():]).to_equal(["404", "404", "404", "stopped"])
+        expect(stored(path).len()).to_equal(0)
+
+        # A refused order does not use up its key.
+        val later = session(path, [place("k", "T4", ITEMS, "2150")])
+        expect(later[0]).to_start_with("201 ")
+        expect(stored(path).len()).to_equal(1)
+
+describe "server settings":
+    it "reads the address and the data file from app.sdn":
+        val config = file_read_text("app.sdn")
+        expect(listen_address_from(config)).to_equal("127.0.0.1:3001")
+        expect(database_path_from(config)).to_equal("restaurant.db")
+
+    it "refuses to start on an address that is in use, without touching the data file":
+        val path = fresh("order_address")
+        var holder = TcpListener.bind("127.0.0.1:0").unwrap()
+        val refused = open_restaurant_server(path, holder.local_addr().unwrap()).is_err()
+        val _closed = holder.close()
+        expect(refused).to_equal(true)
+        expect(file_exists(path)).to_equal(false)

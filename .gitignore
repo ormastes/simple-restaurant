@@ -2,3 +2,4 @@
 build/
 *.smf
 restaurant.db
+restaurant.db.*

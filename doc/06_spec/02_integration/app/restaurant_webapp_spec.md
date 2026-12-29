@@ -38,7 +38,7 @@ restaurant_webapp_spec -> std
 
 ### Restaurant Webapp Structure
 
-#### has main entry point with WebApp.create
+#### has main entry point that starts the order server
 
 1. Then file contains
 
@@ -54,9 +54,9 @@ Runnable source: 3 lines folded for reproduction.
 Reproduction: this block contains the complete executable scenario source.
 
 ```simple
-Then_file_contains("main.spl", "WebApp.create")
-Then_file_contains("main.spl", "mount_routes")
-Then_file_contains("main.spl", "app.start")
+Then_file_contains("main.spl", "open_restaurant_server")
+Then_file_contains("main.spl", "serve_until")
+Then_file_contains("main.spl", "app.sdn")
 ```
 
 </details>
