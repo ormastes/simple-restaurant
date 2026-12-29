@@ -60,7 +60,11 @@ fn send_all(origin: text, script: text) -> i64:
     1
 
 fn session(path: text, requests: [text]) -> [text]:
-    """One run of the server on the data file. The last entry says how it ended."""
+    run_server(path, requests, true)
+
+fn run_server(path: text, requests: [text], close: bool) -> [text]:
+    """One run of the server on the data file. The last entry says how it ended.
+    Without `close` the data file is left as an ended process leaves it."""
     if file_exists(ANSWERS):
         val _old = file_delete(ANSWERS)
     match open_restaurant_server(path, "127.0.0.1:0"):
@@ -70,10 +74,17 @@ fn session(path: text, requests: [text]) -> [text]:
             val address = running.address
             val client = thread_spawn_with_args("http://{address}", requests.join("\n"), \origin, script: send_all(origin, script))
             val limit = time_now_monotonic_ms() + SESSION_LIMIT_MS
-            val ended = running.serve_until(\: client.is_done() or time_now_monotonic_ms() > limit)
+            val stop = \: client.is_done() or time_now_monotonic_ms() > limit
+            var ended = true
+            if close:
+                ended = running.serve_until(stop).is_ok()
+            else:
+                running.http = running.http.with_stop_predicate(stop)
+                running.http.running = true
+                running.http.serve_loop(running.listener)
             var answers: [text] = if file_exists(ANSWERS): file_read_text(ANSWERS).split("\n") else: ["no answers"]
             val refused = TcpStream.connect_timeout(address, 500).is_err()
-            answers.push(if ended.is_ok() and client.is_done() and refused: "stopped" else: "not stopped cleanly")
+            answers.push(if ended and client.is_done() and refused: "stopped" else: "not stopped cleanly")
             answers
 
 fn fresh(name: text) -> text:
@@ -116,6 +127,14 @@ describe "ordering over HTTP":
         expect(orders[0].notes).to_equal("no salt & \"quick\"")
         expect(orders[0].subtotal).to_equal(2150)
         expect(orders[0].tax).to_equal(215)
+
+    it "still has the order when the server never closed the data file":
+        val path = fresh("order_killed")
+        val first = run_server(path, [place("key-1", "T4", ITEMS, "2150"), "GET /order/1/status"], false)
+        val second = session(path, ["GET /order/1/status"])
+        expect(first[0]).to_start_with("201 ")
+        expect(first[1]).to_start_with("200 ")
+        expect(second).to_equal([first[1], "stopped"])
 
     it "answers a repeated request key with the first order, also after a restart":
         val path = fresh("order_repeat")
