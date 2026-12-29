@@ -49,10 +49,16 @@ pub fn items_subtotal(items_json: text) -> Result<i64, text>:
     if parsed.1 != "":
         return Err("items_json is not valid JSON: {parsed.1}")
     val root = parsed.0
-    if root.0 != "array" or root.1.len() == 0:
+    if root.0 != "array":
+        return Err("items_json must be a list with at least one item")
+    val lines: [any] = root.1
+    if lines.len() == 0:
         return Err("items_json must be a list with at least one item")
     var subtotal: i64 = 0
-    for line in root.1:
+    var i: i64 = 0
+    while i < lines.len():
+        val line = lines[i]
+        i = i + 1
         if line.0 != "object":
             return Err("every item must be an object")
         val item: Dict<text, any> = line.1
