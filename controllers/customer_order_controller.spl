@@ -3,7 +3,11 @@
 # The rest of order_controller.spl (admin pages) still uses the pre-1.0 web
 # framework and is not loaded by the server.
 use std.database.pure_sql.{PureDatabase}
-use std.common.json.parser.{json_parse_strict_bounded_with_error, json_parse_limits_default}
+use std.common.json.parser.{json_parse_limits_default}
+use std.common.json.value.{
+    JsonValue, json_parse_value_strict_bounded, json_value_type, json_value_get,
+    json_value_items, json_value_as_text, json_value_as_i64
+}
 use std.common.json.serializer.{json_escape_string}
 use std.common.net.http_core.{extract_route_params}
 use std.nogc_sync_mut.http_server.types.{HttpRequest, HttpResponse, HttpStatus}
@@ -28,47 +32,50 @@ fn refused(status: HttpStatus, message: text) -> HttpResponse:
 fn placed(status: HttpStatus, order: Order) -> HttpResponse:
     json_answer(status, "\{\"status\": \"ok\", \"message\": \"Order placed\", \"id\": {order.id}, \"subtotal\": {order.subtotal}, \"tax\": {order.tax}, \"total\": {order.total}\}")
 
-fn whole_number(item: Dict<text, any>, name: text, least: i64, most: i64) -> i64?:
+fn whole_number(item: JsonValue, name: text, least: i64, most: i64) -> i64?:
     """A JSON number without a fraction, within the limits."""
-    if not item.contains_key(name):
-        return None
-    val field = item[name]
-    if field.0 != "number":
-        return None
-    val given: f64 = field.1
-    if given < least.to_f64() or given > most.to_f64():
-        return None
-    val whole = given.to_i64()
-    if whole.to_f64() != given:
-        return None
-    Some(whole)
+    val field: JsonValue? = json_value_get(item, name)
+    if val Some(value) = field:
+        val number: i64? = json_value_as_i64(value)
+        if val Some(whole) = number:
+            if whole >= least and whole <= most:
+                return Some(whole)
+    None
+
+fn has_name(item: JsonValue) -> bool:
+    val field: JsonValue? = json_value_get(item, "name")
+    if val Some(value) = field:
+        val name: text? = json_value_as_text(value)
+        if val Some(given) = name:
+            return given.trim() != ""
+    false
 
 pub fn items_subtotal(items_json: text) -> Result<i64, text>:
     """The sum of unit_cents * qty over the order lines, or what is wrong with them."""
-    val parsed = json_parse_strict_bounded_with_error(items_json, json_parse_limits_default())
-    if parsed.1 != "":
-        return Err("items_json is not valid JSON: {parsed.1}")
-    val root = parsed.0
-    if root.0 != "array" or root.1.len() == 0:
+    val root: JsonValue = match json_parse_value_strict_bounded(items_json, json_parse_limits_default()):
+        Ok(value): value
+        Err(reason): return Err("items_json is not valid JSON: {reason}")
+    # A value that is not a list has no items.
+    val lines: [JsonValue] = json_value_items(root)
+    if lines.len() == 0:
         return Err("items_json must be a list with at least one item")
     var subtotal: i64 = 0
-    for line in root.1:
-        if line.0 != "object":
+    for line in lines:
+        if json_value_type(line) != "object":
             return Err("every item must be an object")
-        val item: Dict<text, any> = line.1
-        if not item.contains_key("name") or item["name"].0 != "string" or item["name"].1.trim() == "":
+        if not has_name(line):
             return Err("every item needs a name")
-        val unit_cents = whole_number(item, "unit_cents", 0, MAX_UNIT_CENTS)
+        val unit_cents: i64? = whole_number(line, "unit_cents", 0, MAX_UNIT_CENTS)
         if unit_cents.is_none():
             return Err("unit_cents must be a whole number from 0 to {MAX_UNIT_CENTS}")
-        val qty = whole_number(item, "qty", 1, MAX_QTY)
+        val qty: i64? = whole_number(line, "qty", 1, MAX_QTY)
         if qty.is_none():
             return Err("qty must be a whole number from 1 to {MAX_QTY}")
         subtotal = subtotal + (unit_cents ?? 0) * (qty ?? 0)
     Ok(subtotal)
 
 pub fn action_create(mut db: PureDatabase, request: HttpRequest) -> HttpResponse:
-    val form = parse_url_encoded_utf8(request.body)
+    val form: Dict<text, text> = parse_url_encoded_utf8(request.body)
     val request_key = form.get("request_key") ?? ""
     if request_key.trim() == "" or request_key.byte_len() > MAX_REQUEST_KEY_BYTES:
         return refused(HttpStatus.BadRequest, "request_key is required, at most {MAX_REQUEST_KEY_BYTES} bytes")
@@ -76,10 +83,9 @@ pub fn action_create(mut db: PureDatabase, request: HttpRequest) -> HttpResponse
     val items_json = form.get("items_json") ?? ""
     val notes = form.get("notes") ?? ""
 
-    val summed = items_subtotal(items_json)
-    if summed.is_err():
-        return refused(HttpStatus.BadRequest, summed.unwrap_err())
-    val subtotal = summed.unwrap()
+    val subtotal: i64 = match items_subtotal(items_json):
+        Ok(sum): sum
+        Err(reason): return refused(HttpStatus.BadRequest, reason)
     # The client states what it showed the customer; it must be the same amount.
     if (form.get("subtotal") ?? "") != "{subtotal}":
         return refused(HttpStatus.BadRequest, "subtotal does not match the items ({subtotal})")
@@ -116,8 +122,9 @@ pub fn action_create(mut db: PureDatabase, request: HttpRequest) -> HttpResponse
             placed(HttpStatus.Created, order)
 
 pub fn action_status(mut db: PureDatabase, request: HttpRequest) -> HttpResponse:
-    val given = extract_route_params(ORDER_STATUS_ROUTE, request.path)[0].1
-    val id = given.to_int() ?? 0
+    val params: [(text, text)] = extract_route_params(ORDER_STATUS_ROUTE, request.path)
+    val given: text = params[0].1
+    val id: i64 = given.to_int() ?? 0
     if "{id}" != given:
         return refused(HttpStatus.NotFound, "no such order")
     match find_order_by_id(db, id):

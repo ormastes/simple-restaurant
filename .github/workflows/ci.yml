@@ -18,9 +18,9 @@ concurrency:
 
 jobs:
   build-and-test:
-    name: Manifest, Build & No-Crash Test (simple-restaurant)
+    name: Manifest, Build, Specs & Live Order (simple-restaurant)
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -141,99 +141,43 @@ jobs:
           echo "bin=$simple_bin" >> "$GITHUB_OUTPUT"
           echo "sdk_dir=$sdk_dir" >> "$GITHUB_OUTPUT"
 
-      - name: Compile check, native probe exec, and representative test (no-crash contract)
+      # std.spec does not build natively, so scripts/native_specs.shs turns the
+      # specs into plain modules first. No spec is left out.
+      - name: Build natively and run every spec
+        env:
+          SIMPLE_BIN: ${{ steps.sdk.outputs.bin }}
         run: |
           set -eu
-          SIMPLE_BIN="${{ steps.sdk.outputs.bin }}"
-          SDK_DIR="${{ steps.sdk.outputs.sdk_dir }}"
+          export SIMPLE_HOME="$PWD/_simple_stdlib"
           export SIMPLE_LIB="$PWD/_simple_stdlib/src"
-          CRASH_RE='SIGSEGV|SIGABRT|SIGILL|SIGBUS|Segmentation fault|panic:|stack overflow|Assertion failed|core dumped|fatal runtime error|Aborted \(core dumped\)'
-          trap 'rm -rf .ci-probe /tmp/ci_native_probe_bin' EXIT
-
-          run_no_crash() {
-            _label=$1
-            _log=$2
-            shift 2
-            _rc=0
-            timeout 240 "$@" >"$_log" 2>&1 || _rc=$?
-            if [ "$_rc" -eq 124 ] || [ "$_rc" -ge 128 ] || grep -Eiq "$CRASH_RE" "$_log"; then
-              echo "::error::$_label crashed or timed out (rc=$_rc)"
-              tail -n 30 "$_log"
-              return 1
-            fi
-            if [ "$_rc" -eq 0 ]; then
-              echo "$_label: PASS"
-            else
-              echo "$_label: TEST_FAIL_NO_CRASH (rc=$_rc)"
-              tail -n 15 "$_log"
-            fi
-            return 0
+          export SIMPLE_BINARY="$SIMPLE_BIN"
+          trap 'rm -rf src/lib native_specs native_specs_main.spl wrong_spec wrong_spec_main.spl' EXIT
+          mkdir -p src build/wrong
+          cp -RL "$PWD/_simple_stdlib/src/lib" src/lib
+          build() {
+            timeout 1200 "$SIMPLE_BIN" compile "$1" --format=native -o "$2" >"$2.log" 2>&1 || {
+              echo "::error::$1 does not build"; grep -E 'rror' "$2.log" | tail -n 40; exit 1; }
           }
 
-          echo "=== Build/Compile check: tests/standalone_workflow_check.spl ==="
-          build_rc=0
-          timeout 240 "$SIMPLE_BIN" compile "tests/standalone_workflow_check.spl" --format=smf -o "$RUNNER_TEMP/check.smf" >"$RUNNER_TEMP/build.log" 2>&1 || build_rc=$?
-          if [ "$build_rc" -ne 0 ] || grep -Eiq "$CRASH_RE" "$RUNNER_TEMP/build.log"; then
-            echo "::error::Build check failed (rc=$build_rc)"
-            tail -n 30 "$RUNNER_TEMP/build.log"
-            exit 1
-          fi
-          echo "Build check PASS (tests/standalone_workflow_check.spl)"
+          timeout 240 "$SIMPLE_BIN" compile tests/standalone_workflow_check.spl --format=smf -o build/check.smf
+          build main.spl build/restaurant
 
-          if [ -n "" ]; then
-            echo "=== Extra leaf compile check:  ==="
-            ex_rc=0
-            timeout 180 "$SIMPLE_BIN" compile "" --format=smf -o "$RUNNER_TEMP/extra.smf" >"$RUNNER_TEMP/extra.log" 2>&1 || ex_rc=$?
-            if [ "$ex_rc" -ne 0 ] || grep -Eiq "$CRASH_RE" "$RUNNER_TEMP/extra.log"; then
-              echo "::error::Extra build check failed (rc=$ex_rc)"
-              tail -n 30 "$RUNNER_TEMP/extra.log"
-              exit 1
-            fi
-            echo "Extra check PASS ()"
-          fi
+          # A spec with one wrong expectation must fail and name its line.
+          spec=test/02_integration/app/order_http_restart_spec.spl
+          line=$(grep -n 'to_equal("127.0.0.1:3001")' "$spec" | cut -d: -f1)
+          sed 's/to_equal("127.0.0.1:3001")/to_equal("127.0.0.1:3002")/' "$spec" > build/wrong/order_spec.spl
+          sh scripts/native_specs.shs wrong_spec build/wrong/order_spec.spl
+          build wrong_spec_main.spl build/wrong_spec
+          rc=0; timeout 300 ./build/wrong_spec > build/wrong.out || rc=$?
+          cat build/wrong.out
+          [ "$rc" -eq 1 ] || { echo "::error::the wrong expectation ended with $rc, not 1"; exit 1; }
+          grep -Fx "FAILED build/wrong/order_spec.spl:$line" build/wrong.out
+          grep -E '^NATIVE SPECS: .* failed=1$' build/wrong.out
 
-          echo "=== Native build & execute probe (.ci-probe/native_exec_test.spl) ==="
-          mkdir -p .ci-probe
-          cat <<'EOF' > .ci-probe/native_exec_test.spl
-          fn add_mul(a: i64, b: i64, c: i64) -> i64:
-              (a + b) * c
+          specs=$(find test -name '*_spec.spl' | sort)
+          sh scripts/native_specs.shs native_specs $specs
+          build native_specs_main.spl build/specs
+          timeout 600 ./build/specs
 
-          fn check_greeting(prefix: text, name: text) -> text:
-              "{prefix}, {name}"
-
-          fn main() -> i64:
-              val arith = add_mul(3, 4, 6)
-              if arith != 42:
-                  print "CI_NATIVE_EXEC_FAIL: arith={arith}"
-                  return 1
-              val msg = check_greeting("Hello", "Simple")
-              if msg != "Hello, Simple":
-                  print "CI_NATIVE_EXEC_FAIL: msg={msg}"
-                  return 1
-              var sum: i64 = 0
-              for i in 1..6:
-                  sum = sum + i
-              if sum != 15:
-                  print "CI_NATIVE_EXEC_FAIL: sum={sum}"
-                  return 1
-              print "CI_NATIVE_EXEC_PASS"
-              0
-          EOF
-          probe_build_rc=0
-          SIMPLE_BOOTSTRAP_WHOLE_PROGRAM=1 SIMPLE_BUILD_MEMORY_RESERVE_BYTES="${SIMPLE_BUILD_MEMORY_RESERVE_BYTES:-268435456}" timeout 90 "$SIMPLE_BIN" native-build .ci-probe/native_exec_test.spl --opt-level=aggressive -o /tmp/ci_native_probe_bin >"$RUNNER_TEMP/probe_build.log" 2>&1 || probe_build_rc=$?
-          if [ "$probe_build_rc" -ne 0 ] || grep -Eiq "$CRASH_RE" "$RUNNER_TEMP/probe_build.log"; then
-            echo "::error::Native probe build failed (rc=$probe_build_rc)"
-            tail -n 30 "$RUNNER_TEMP/probe_build.log"
-            exit 1
-          fi
-          [ -x /tmp/ci_native_probe_bin ] || { echo "::error::/tmp/ci_native_probe_bin missing or not executable" >&2; exit 1; }
-          run_no_crash "Native probe exec (/tmp/ci_native_probe_bin)" "$RUNNER_TEMP/probe_exec.log" timeout 30 /tmp/ci_native_probe_bin
-          cat "$RUNNER_TEMP/probe_exec.log"
-
-          if "$SIMPLE_BIN" --help 2>&1 | grep -Eq '^[[:space:]]*(simple )?test[[:space:]]'; then
-            run_no_crash "Representative test (test/02_integration/app/restaurant_webapp_spec.spl)" "$RUNNER_TEMP/test.log"               env SIMPLE_LIB="$SIMPLE_LIB" "$SIMPLE_BIN" test "test/02_integration/app/restaurant_webapp_spec.spl" --mode=interpreter
-          else
-            echo "Bootstrap compiler does not expose 'simple test'; verifying test/02_integration/app/restaurant_webapp_spec.spl syntax/structure (native probe executed above)"
-            grep -Eq 'describe[[:space:]]+|it[[:space:]]+|fn[[:space:]]+' "test/02_integration/app/restaurant_webapp_spec.spl"
-            echo "Representative test (test/02_integration/app/restaurant_webapp_spec.spl): BOOTSTRAP_PRESENT_OK"
-          fi
+      - name: Order from the built server with curl, restart it, read the order back
+        run: sh scripts/live_order_check.shs build/restaurant

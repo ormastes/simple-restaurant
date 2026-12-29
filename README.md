@@ -19,7 +19,7 @@ Early (version 0.1.0). One path works end to end: a customer order.
 
 **Works.** `main.spl` starts an HTTP server. `POST /order` stores an order in the data file (`restaurant.db`, Simple's embedded SQL engine), `GET /order/:id/status` reads it back, and the order is still there after a restart. A repeated create with the same `request_key` returns the first order; the same key with different content gets 409. An order that is not valid gets 400 and nothing is stored.
 
-**How it was checked.** With the bootstrap seed interpreter on Windows and SDK sources at `414bab6fd07`. A native build of `main.spl` has not been verified.
+**How it was checked.** On Windows with the bootstrap seed interpreter and SDK sources at `414bab6fd07`. CI is set up to build `main.spl` and all specs natively on Linux x86-64; whether that works is shown by the CI result, not by this file.
 
 **Limits of the order path**
 
@@ -74,6 +74,7 @@ The package entry point is `main.spl` (see `package.sdn`).
 | `models/`, `controllers/`, `services/`, `db/` | Domain models, request handlers, email service, migrations |
 | `views/`, `public/` | HTML templates and static assets |
 | `test/`, `tests/` | Integration and system specs, standalone workflow check |
+| `scripts/` | Native spec conversion, live order check, packaging |
 | `doc/` | Guide, specs and screenshots |
 
 ## Screenshots
@@ -84,9 +85,11 @@ The package entry point is `main.spl` (see `package.sdn`).
 
 ## Testing
 
-Specs live in `test/02_integration/app/restaurant_webapp_spec.spl` and `test/03_system/app/enterprise/restaurant_vertical_spec.spl`. CI (`.github/workflows/ci.yml`) verifies the manifest and builds against the Simple SDK.
+Specs live in `test/02_integration/app/restaurant_webapp_spec.spl` and `test/03_system/app/enterprise/restaurant_vertical_spec.spl`.
 
-`test/02_integration/app/order_http_restart_spec.spl` places orders over HTTP and reads them back after a restart. `restaurant_webapp_spec.spl` only checks that expected text is present in the source files. CI does not run the order spec yet.
+`test/02_integration/app/order_http_restart_spec.spl` places orders over HTTP and reads them back after a restart. `restaurant_webapp_spec.spl` only checks that expected text is present in the source files.
+
+CI (`.github/workflows/ci.yml`) checks the manifest, compiles `tests/standalone_workflow_check.spl`, and builds `main.spl` and every spec natively with the newest released compiler that qualifies. `std.spec` itself does not build natively, so `scripts/native_specs.shs` first turns the specs into plain modules. A copy with one wrong expectation must fail. Then `scripts/live_order_check.shs` starts the built server, places an order with curl, kills the server, starts it again and reads the order back. Any failure fails the job.
 
 ## License
 
