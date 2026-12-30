@@ -1,1 +1,9 @@
 features |id, group, device, component, title, description, status, priority, source_file, requirement, research, plan, architecture, design, system_spec, spec_doc, implementation, unit_tests, integration_tests, guide, external_system, external_id, external_url, last_synced_at, created_at, updated_at, valid|
+    "FR-RETAIL-0001", "app", "host", "pos", "Simple Restaurant and retail POS", "Prepare order, stock, table and kiosk, offline receipt, trade return and sandbox settlement, using Simple Payment. Acceptance: Complete a test order in offline mode, then replay and receive exactly one payment and stock update.", "open", "P1", "", "", "", "", "", "", "", "", "", "", "", "", "simply", "APP-RETAIL-01", "https://github.com/ormastes/simply/blob/main/doc/plan/software_application_portfolio_plan.md", "", "2026-12-30", "2026-12-30", true
+    "FR-RETAIL-0002", "app", "server", "catalog", "Catalog and checkout priced by the server", "Prepare checkout that takes item prices from the server catalog. Acceptance: An order with a changed client price is refused.", "open", "P1", "", "", "", "", "", "", "", "", "", "", "", "", "simply", "APP-RETAIL", "https://github.com/ormastes/simply/blob/main/doc/plan/software_application_portfolio_plan.md", "", "2026-12-30", "2026-12-30", true
+    "FR-RETAIL-0003", "app", "host", "offline", "POS offline queue with single sync", "Plan a local queue of orders that syncs once after reconnect. Acceptance: Place and persist an order offline and sync once after reconnect.", "open", "P1", "", "", "", "", "", "", "", "", "", "", "", "", "simply", "APP-RETAIL", "https://github.com/ormastes/simply/blob/main/doc/plan/software_application_portfolio_plan.md", "", "2026-12-30", "2026-12-30", true
+
+feature_intake |feature_id, intake_state, raw_status, recorded_at|
+    "FR-RETAIL-0001", "proposed", "open", "2026-12-30"
+    "FR-RETAIL-0002", "proposed", "open", "2026-12-30"
+    "FR-RETAIL-0003", "proposed", "open", "2026-12-30"
